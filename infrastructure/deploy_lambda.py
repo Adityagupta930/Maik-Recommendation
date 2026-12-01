@@ -201,7 +201,13 @@ def deploy_lambda(lam, s3, role_arn, bucket, mongo_uri=""):
 
     try:
         lam.get_function(FunctionName=LAMBDA_NAME)
+        # Wait for any in-progress update to finish
+        print("  ⏳ Waiting for Lambda to be ready...")
+        waiter = lam.get_waiter("function_updated_v2")
+        waiter.wait(FunctionName=LAMBDA_NAME)
         lam.update_function_code(FunctionName=LAMBDA_NAME, **code_config)
+        # Wait again after code update
+        waiter.wait(FunctionName=LAMBDA_NAME)
         lam.update_function_configuration(
             FunctionName=LAMBDA_NAME,
             Timeout=TIMEOUT, MemorySize=MEMORY,
