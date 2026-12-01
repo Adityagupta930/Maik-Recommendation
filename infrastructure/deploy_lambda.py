@@ -305,6 +305,7 @@ def main():
     parser = argparse.ArgumentParser(description="Recobee AWS Lambda Deployment")
     parser.add_argument("--bucket", required=True, help="S3 bucket name (globally unique)")
     parser.add_argument("--deploy", action="store_true", help="Deploy everything")
+    parser.add_argument("--skip-bucket", action="store_true", help="Skip S3 bucket creation (if already created manually)")
     parser.add_argument("--test", action="store_true", help="Upload raw data to trigger Lambda")
     parser.add_argument("--logs", action="store_true", help="Fetch CloudWatch logs")
     parser.add_argument("--teardown", action="store_true", help="Delete all AWS resources")
@@ -336,7 +337,10 @@ def main():
         role_arn = create_iam_role(iam_client, account_id)
 
         print("\n🪣 Step 2: S3 Bucket")
-        create_bucket(s3_client, args.bucket, region)
+        if args.skip_bucket:
+            print("  ℹ️  Skipping bucket creation (--skip-bucket)")
+        else:
+            create_bucket(s3_client, args.bucket, region)
 
         print("\n⚡ Step 3: Lambda Function")
         fn_arn = deploy_lambda(lam_client, role_arn, args.bucket, args.mongo_uri)
