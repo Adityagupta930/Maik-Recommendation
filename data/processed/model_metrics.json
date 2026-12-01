@@ -1,0 +1,200 @@
+{
+  "best_model": "random_forest",
+  "best_auc": 0.9204545454545454,
+  "feature_importance": {
+    "release_month": 0.11406011707429041,
+    "is_holiday_release": 0.013082299753567967,
+    "genre_count": 0.0454654446684178,
+    "star_power": 0.0455480551993242,
+    "budget_tier_encoded": 0.2277326060605252,
+    "trailer_count": 0.05803733100688671,
+    "trailer_views_log": 0.18143743652926464,
+    "language_encoded": 0.03040762073531116,
+    "primary_genre_encoded": 0.07568977823826428,
+    "runtime": 0.2085393107341476
+  },
+  "models": {
+    "baseline_majority": {
+      "roc_auc": 0.5,
+      "cv_auc_mean": 0.5,
+      "cv_auc_std": 0.0,
+      "classification_report": {
+        "0": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 8.0
+        },
+        "1": {
+          "precision": 0.5789473684210527,
+          "recall": 1.0,
+          "f1-score": 0.7333333333333333,
+          "support": 11.0
+        },
+        "accuracy": 0.5789473684210527,
+        "macro avg": {
+          "precision": 0.2894736842105263,
+          "recall": 0.5,
+          "f1-score": 0.36666666666666664,
+          "support": 19.0
+        },
+        "weighted avg": {
+          "precision": 0.335180055401662,
+          "recall": 0.5789473684210527,
+          "f1-score": 0.4245614035087719,
+          "support": 19.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          8
+        ],
+        [
+          0,
+          11
+        ]
+      ]
+    },
+    "logistic_regression": {
+      "roc_auc": 0.875,
+      "cv_auc_mean": 0.8192,
+      "cv_auc_std": 0.0232,
+      "classification_report": {
+        "0": {
+          "precision": 0.875,
+          "recall": 0.875,
+          "f1-score": 0.875,
+          "support": 8.0
+        },
+        "1": {
+          "precision": 0.9090909090909091,
+          "recall": 0.9090909090909091,
+          "f1-score": 0.9090909090909091,
+          "support": 11.0
+        },
+        "accuracy": 0.8947368421052632,
+        "macro avg": {
+          "precision": 0.8920454545454546,
+          "recall": 0.8920454545454546,
+          "f1-score": 0.8920454545454546,
+          "support": 19.0
+        },
+        "weighted avg": {
+          "precision": 0.8947368421052632,
+          "recall": 0.8947368421052632,
+          "f1-score": 0.8947368421052632,
+          "support": 19.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          7,
+          1
+        ],
+        [
+          1,
+          10
+        ]
+      ]
+    },
+    "random_forest": {
+      "roc_auc": 0.9205,
+      "cv_auc_mean": 0.8345,
+      "cv_auc_std": 0.0587,
+      "classification_report": {
+        "0": {
+          "precision": 1.0,
+          "recall": 0.625,
+          "f1-score": 0.7692307692307693,
+          "support": 8.0
+        },
+        "1": {
+          "precision": 0.7857142857142857,
+          "recall": 1.0,
+          "f1-score": 0.88,
+          "support": 11.0
+        },
+        "accuracy": 0.8421052631578947,
+        "macro avg": {
+          "precision": 0.8928571428571428,
+          "recall": 0.8125,
+          "f1-score": 0.8246153846153846,
+          "support": 19.0
+        },
+        "weighted avg": {
+          "precision": 0.8759398496240601,
+          "recall": 0.8421052631578947,
+          "f1-score": 0.8333603238866396,
+          "support": 19.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          5,
+          3
+        ],
+        [
+          0,
+          11
+        ]
+      ]
+    },
+    "xgboost": {
+      "roc_auc": 0.8977,
+      "cv_auc_mean": 0.8977,
+      "cv_auc_std": 0.0,
+      "classification_report": {
+        "0": {
+          "precision": 0.8333333333333334,
+          "recall": 0.625,
+          "f1-score": 0.7142857142857143,
+          "support": 8.0
+        },
+        "1": {
+          "precision": 0.7692307692307693,
+          "recall": 0.9090909090909091,
+          "f1-score": 0.8333333333333334,
+          "support": 11.0
+        },
+        "accuracy": 0.7894736842105263,
+        "macro avg": {
+          "precision": 0.8012820512820513,
+          "recall": 0.7670454545454546,
+          "f1-score": 0.7738095238095238,
+          "support": 19.0
+        },
+        "weighted avg": {
+          "precision": 0.796221322537112,
+          "recall": 0.7894736842105263,
+          "f1-score": 0.7832080200501255,
+          "support": 19.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          5,
+          3
+        ],
+        [
+          1,
+          10
+        ]
+      ]
+    }
+  },
+  "feature_cols": [
+    "release_month",
+    "is_holiday_release",
+    "genre_count",
+    "star_power",
+    "budget_tier_encoded",
+    "trailer_count",
+    "trailer_views_log",
+    "language_encoded",
+    "primary_genre_encoded",
+    "runtime"
+  ],
+  "leakage_note": "imdb_rating, num_votes, popularity, revenue excluded \u2014 post-release signals. buzz_score excluded \u2014 it is the label basis.",
+  "limitations": "Small dataset (~50\u2013100 movies). buzz_label is a proxy target derived from TMDB popularity/votes, not a true pre-release outcome. Results should be interpreted directionally, not as production-grade predictions."
+}
