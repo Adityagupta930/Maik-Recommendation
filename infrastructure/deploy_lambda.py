@@ -151,14 +151,14 @@ def build_lambda_zip():
     import tempfile
     import shutil
 
-    print("  ⏳ Installing dependencies into ZIP (this takes ~60s)...")
+    print("  ⏳ Installing Linux-compatible dependencies into ZIP (this takes ~60s)...")
 
     # Create temp dir for dependencies
     tmp_dir = Path(tempfile.mkdtemp())
     pkg_dir = tmp_dir / "package"
     pkg_dir.mkdir()
 
-    # Install required packages into package dir
+    # Install Linux-compatible packages (manylinux) for Lambda
     deps = ["numpy", "pandas", "pymongo"]
     subprocess.check_call([
         sys.executable, "-m", "pip", "install",
@@ -166,6 +166,10 @@ def build_lambda_zip():
         "--target", str(pkg_dir),
         "--quiet",
         "--no-cache-dir",
+        "--platform", "manylinux2014_x86_64",
+        "--implementation", "cp",
+        "--python-version", "3.12",
+        "--only-binary=:all:",
     ])
 
     # Build ZIP: dependencies + lambda_function.py
