@@ -192,15 +192,12 @@ def deploy_lambda(lam, s3, role_arn, bucket, mongo_uri=""):
     if mongo_uri:
         env_vars["MONGO_URI"] = mongo_uri
 
-    # If ZIP > 50MB, upload to S3 first
+    # Always upload via S3 to avoid timeout on large ZIPs
     zip_size_mb = len(zip_bytes) / (1024 * 1024)
-    code_config = {}
-    if zip_size_mb > 49:
-        print(f"  ⏳ ZIP is {zip_size_mb:.1f}MB — uploading via S3...")
-        s3.put_object(Bucket=bucket, Key="lambda/recobee-pipeline.zip", Body=zip_bytes)
-        code_config = {"S3Bucket": bucket, "S3Key": "lambda/recobee-pipeline.zip"}
-    else:
-        code_config = {"ZipFile": zip_bytes}
+    print(f"  ⏳ Uploading ZIP ({zip_size_mb:.1f} MB) via S3...")
+    s3.put_object(Bucket=bucket, Key="lambda/recobee-pipeline.zip", Body=zip_bytes)
+    code_config = {"S3Bucket": bucket, "S3Key": "lambda/recobee-pipeline.zip"}
+    print(f"  ✅ ZIP uploaded to s3://{bucket}/lambda/recobee-pipeline.zip")
 
     try:
         lam.get_function(FunctionName=LAMBDA_NAME)
