@@ -147,23 +147,64 @@ def delete_bucket(s3, bucket):
 
 def build_lambda_zip():
     """Package lambda_function.py + dependencies into a ZIP."""
+    import subprocess
+    import tempfile
+    import shutil
+
+    print("  ⏳ Installing dependencies into ZIP (this takes ~60s)...")
+
+    # Create temp dir for dependencies
+    tmp_dir = Path(tempfile.mkdtemp())
+    pkg_dir = tmp_dir / "package"
+    pkg_dir.mkdir()
+
+    # Install required packages into package dir
+    deps = ["numpy", "pandas", "pymongo"]
+    subprocess.check_call([
+        sys.executable, "-m", "pip", "install",
+        *deps,
+        "--target", str(pkg_dir),
+        "--quiet",
+        "--no-cache-dir",
+    ])
+
+    # Build ZIP: dependencies + lambda_function.py
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        # Add all dependency files
+        for file_path in pkg_dir.rglob("*"):
+            if file_path.is_file():
+                arcname = file_path.relative_to(pkg_dir)
+                zf.write(file_path, arcname)
+        # Add lambda function
         zf.write(str(LAMBDA_FILE), "lambda_function.py")
+
+    shutil.rmtree(tmp_dir)
+    size_mb = len(zip_buffer.getvalue()) / (1024 * 1024)
+    print(f"  ✅ ZIP built: {size_mb:.1f} MB")
     zip_buffer.seek(0)
     return zip_buffer.read()
 
 
-def deploy_lambda(lam, role_arn, bucket, mongo_uri=""):
+def deploy_lambda(lam, s3, role_arn, bucket, mongo_uri=""):
     zip_bytes = build_lambda_zip()
     env_vars = {"BUCKET_NAME": bucket}
     if mongo_uri:
         env_vars["MONGO_URI"] = mongo_uri
 
+    # If ZIP > 50MB, upload to S3 first
+    zip_size_mb = len(zip_bytes) / (1024 * 1024)
+    code_config = {}
+    if zip_size_mb > 49:
+        print(f"  ⏳ ZIP is {zip_size_mb:.1f}MB — uploading via S3...")
+        s3.put_object(Bucket=bucket, Key="lambda/recobee-pipeline.zip", Body=zip_bytes)
+        code_config = {"S3Bucket": bucket, "S3Key": "lambda/recobee-pipeline.zip"}
+    else:
+        code_config = {"ZipFile": zip_bytes}
+
     try:
         lam.get_function(FunctionName=LAMBDA_NAME)
-        # Update existing
-        lam.update_function_code(FunctionName=LAMBDA_NAME, ZipFile=zip_bytes)
+        lam.update_function_code(FunctionName=LAMBDA_NAME, **code_config)
         lam.update_function_configuration(
             FunctionName=LAMBDA_NAME,
             Timeout=TIMEOUT, MemorySize=MEMORY,
@@ -178,7 +219,7 @@ def deploy_lambda(lam, role_arn, bucket, mongo_uri=""):
                 Runtime=RUNTIME,
                 Role=role_arn,
                 Handler=HANDLER,
-                Code={"ZipFile": zip_bytes},
+                Code=code_config,
                 Timeout=TIMEOUT,
                 MemorySize=MEMORY,
                 Environment={"Variables": env_vars},
@@ -343,7 +384,7 @@ def main():
             create_bucket(s3_client, args.bucket, region)
 
         print("\n⚡ Step 3: Lambda Function")
-        fn_arn = deploy_lambda(lam_client, role_arn, args.bucket, args.mongo_uri)
+        fn_arn = deploy_lambda(lam_client, s3_client, role_arn, args.bucket, args.mongo_uri)
 
         print("\n🔗 Step 4: S3 → Lambda Trigger")
         add_s3_trigger(s3_client, lam_client, args.bucket, fn_arn, account_id, region)
