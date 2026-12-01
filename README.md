@@ -292,23 +292,106 @@ a full daily refresh with MongoDB upsert semantics (safe to rerun).
 
 ---
 
+## AWS Deployment Evidence
+
+### Architecture Diagram
+
+![AWS Architecture](architecture/architecture_diagram.png)
+
+### Deployed Components
+
+| Component | Status | Details |
+|-----------|--------|---------|
+| S3 Bucket | **LIVE** | `recobee-data-mayank-2025` — `ap-southeast-2` |
+| AWS Lambda | **LIVE** | `arn:aws:lambda:ap-southeast-2:308728609516:function:recobee-pipeline` |
+| S3 Trigger | **LIVE** | Upload to `raw/movies_raw.json` auto-triggers Lambda |
+| CloudWatch Logs | **LIVE** | `/aws/lambda/recobee-pipeline` |
+| Step Functions | Designed | Full state machine defined in `architecture/aws_design.md` |
+| SageMaker | Designed | Training job + model registry design documented |
+| Amazon Bedrock | Stub | `_call_bedrock()` in `src/llm/buzz_summarizer.py` |
+
+### CloudWatch Log Evidence (successful run)
+
+```
+[2026-12-01 20:21:44] START RequestId: a5e1eb29-da73-4bc4-9193-9dc12916277c
+[2026-12-01 20:21:44] === Recobee Lambda Pipeline START ===
+[2026-12-01 20:21:44] Triggered by s3://recobee-data-mayank-2025/raw/movies_raw.json
+[2026-12-01 20:21:45] Step 1: Loaded 95 raw records from S3
+[2026-12-01 20:21:45] Validation: 95 valid, 0 invalid
+[2026-12-01 20:21:45] Step 3: Transformed 95 records
+[2026-12-01 20:21:45] Feature engineering complete. Shape: (95, 29)
+[2026-12-01 20:21:45] Step 5: Processed CSV saved to s3://recobee-data-mayank-2025/processed/movies_processed.csv
+[2026-12-01 20:21:45] Step 6: Summary saved. High buzz: 56, Avg buzz: 0.5133
+[2026-12-01 20:21:45] === Recobee Lambda Pipeline COMPLETE ===
+[2026-12-01 20:21:45] REPORT Duration: 752.02 ms  Billed: 3243 ms  Memory: 195MB/512MB
+```
+
+### S3 Output Evidence
+
+```
+s3://recobee-data-mayank-2025/
+  raw/movies_raw.json              (9.1 MB — input)
+  processed/movies_processed.csv  (confirmed present after Lambda run)
+  processed/pipeline_summary.json (95 records, 56 high-buzz, avg=0.5133)
+```
+
+### Reproduce the Deployment
+
+```bash
+# Deploy Lambda (skip bucket creation — bucket exists)
+python infrastructure/deploy_lambda.py \
+  --bucket recobee-data-mayank-2025 \
+  --skip-bucket \
+  --deploy
+
+# Test end-to-end (uploads raw data, waits, checks S3 output)
+set PYTHONIOENCODING=utf-8
+python infrastructure/deploy_lambda.py \
+  --bucket recobee-data-mayank-2025 \
+  --test
+
+# View logs
+python infrastructure/deploy_lambda.py \
+  --bucket recobee-data-mayank-2025 \
+  --logs
+
+# Teardown (cleanup all AWS resources)
+python infrastructure/deploy_lambda.py \
+  --bucket recobee-data-mayank-2025 \
+  --teardown
+```
+
+### Cost Summary
+
+| Resource | Usage | Cost |
+|----------|-------|------|
+| S3 | ~10 MB storage | ~$0.00 |
+| Lambda | 1 invocation, 3243ms billed | ~$0.00 (free tier) |
+| CloudWatch | Log storage | ~$0.00 |
+| **Total** | | **~$0.00** |
+
+---
+
 ## What Is Implemented vs Mocked
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| TMDB ingestion | ✅ Implemented | Requires free TMDB API key |
-| Validation | ✅ Implemented | Full field + type + dedup checks |
-| Transformation | ✅ Implemented | All required fields extracted |
-| Feature engineering | ✅ Implemented | All 7+ features with documented logic |
-| MongoDB upserts | ✅ Implemented | Falls back gracefully if MongoDB unavailable |
-| ML training | ✅ Implemented | 4 models + SHAP + metrics JSON |
-| LLM summary | ✅ Implemented | Real OpenAI/Bedrock + deterministic mock fallback |
-| Streamlit dashboard | ✅ Implemented | All 5 required views |
-| Unit tests | ✅ Implemented | 20+ tests for validator + features |
-| EDA visualizations | ✅ Implemented | 5 charts + 7 insights |
-| AWS deployment | 📋 Documented | Full design in architecture/aws_design.md; S3+Lambda slice deployable |
-| SHAP explainability | ✅ Implemented | Requires `shap` package |
-| RAG / embeddings | 📋 Designed | Architecture documented in buzz_summarizer.py |
+| TMDB ingestion | Implemented | Requires free TMDB API key |
+| Validation | Implemented | Full field + type + dedup checks |
+| Transformation | Implemented | All required fields extracted |
+| Feature engineering | Implemented | All 7+ features with documented logic |
+| MongoDB upserts | Implemented | Falls back gracefully if MongoDB unavailable |
+| ML training | Implemented | 4 models + SHAP + metrics JSON |
+| LLM summary | Implemented | Real Groq + Bedrock stub + deterministic mock fallback |
+| Streamlit dashboard | Implemented | All 5 required views |
+| Unit tests | Implemented | 20+ tests for validator + features |
+| EDA visualizations | Implemented | 7 charts + 7 written insights (data/processed/eda_insights.txt) |
+| S3 + Lambda | **DEPLOYED** | Proven via CloudWatch logs above |
+| Step Functions | Designed | Full state machine in architecture/aws_design.md |
+| SageMaker | Designed | Training job + registry design documented |
+| Amazon Bedrock | Stub | boto3 integration in buzz_summarizer.py |
+| SHAP explainability | Implemented | Requires `shap` package |
+| RAG / embeddings | Designed | Architecture in buzz_summarizer.py |
 
 ---
 
